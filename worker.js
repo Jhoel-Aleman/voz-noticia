@@ -1,0 +1,4 @@
+import {pipeline,env} from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2';
+env.allowLocalModels=false;env.useBrowserCache=true;env.backends.onnx.wasm.numThreads=1;
+let engine,key;
+self.onmessage=async({data:m})=>{try{const k=m.model+'-'+m.device;if(key!==k){if(engine)await engine.dispose();engine=null;engine=await pipeline('automatic-speech-recognition','onnx-community/whisper-'+m.model,{device:m.device,dtype:'q8',progress_callback:p=>self.postMessage({type:'progress',data:p})});key=k;}if(m.type==='prepare'){self.postMessage({type:'ready'});return;}const opts={return_timestamps:true,chunk_length_s:30,stride_length_s:5,task:'transcribe'};if(m.language)opts.language=m.language;const out=await engine(m.audio,opts);self.postMessage({type:'result',data:out});}catch(e){self.postMessage({type:'error',message:String(e.message||e)});}};
